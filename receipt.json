@@ -1,13 +1,15 @@
 {
   "service": "Stoa trade brief (example)",
   "serviceId": "ed1bd215",
-  "payId": "5feb9e05a466f48d",
+  "payId": "f1680925c2133ef2",
   "amountUSDG": 0.01,
   "payer": "0x6fd7d77645C8b1D78EcA50667F2D6aED9d8016f6",
   "payTo": "0x198c5C93259BEacd55862B8bEA0474a78441f995",
-  "txHash": "0c543bea10296f809a6b7ba446a611aa7e5217082c52c560fac1160a162a6ced",
-  "explorer": "https://robinhoodchain.blockscout.com/tx/0c543bea10296f809a6b7ba446a611aa7e5217082c52c560fac1160a162a6ced",
-  "blockNumber": 127067978,
+  "submittedBy": "0x51Ab5e93E41d50d60f3d793dB47a8D4be148CB0E",
+  "gasless": true,
+  "txHash": "3683c1f7f989ba7c4b7ad6d2e4260f4ec875433435127aa9252ce540999febeb",
+  "explorer": "https://robinhoodchain.blockscout.com/tx/3683c1f7f989ba7c4b7ad6d2e4260f4ec875433435127aa9252ce540999febeb",
+  "blockNumber": 127080231,
   "serviceResult": {
     "token": "0x13E6993417616De724F2b337D65063f229e96718",
     "safety": {
@@ -28,21 +30,21 @@
       "top10Pct": null,
       "verdict": "ok",
       "notes": [],
-      "checkedAt": 1796098892
+      "checkedAt": 1796100246
     },
     "market": {
       "market": {
-        "totalMarketCapUsd": 2078383500000,
-        "marketCapChange24hPct": 0.631,
-        "btcDominancePct": 58.5,
-        "ethDominancePct": 9.997,
-        "btcUsd": 60361.4,
-        "ethUsd": 1697.34,
-        "usdgUsd": 0.999938,
+        "totalMarketCapUsd": 2077212200000,
+        "marketCapChange24hPct": 0.6192,
+        "btcDominancePct": 58.51,
+        "ethDominancePct": 9.988,
+        "btcUsd": 60389.7,
+        "ethUsd": 1696.3,
+        "usdgUsd": 0.999931,
         "fearAndGreed": {
           "value": 11,
           "label": "Extreme fear",
-          "updated": "2026-12-01T04:08:10.031Z"
+          "updated": "2026-12-01T04:38:10.021Z"
         }
       },
       "tokens": [
@@ -52,17 +54,17 @@
           "symbol": "STOA",
           "name": "STOA",
           "listedOnCmc": true,
-          "priceUsd": 2.60747e-05,
-          "marketCapUsd": 26074.726,
-          "liquidityUsd": 30620.771,
+          "priceUsd": 3.23288e-05,
+          "marketCapUsd": 32328.804,
+          "liquidityUsd": 32168.457,
           "high24hUsd": 4.66273e-05,
           "low24hUsd": 2.38198e-05,
           "last24h": {
-            "volumeUsd": 9185.1015,
-            "trades": 137,
-            "buyers": 57,
-            "sellers": 80,
-            "priceChangePct": -34
+            "volumeUsd": 10114.975,
+            "trades": 146,
+            "buyers": 62,
+            "sellers": 84,
+            "priceChangePct": -18.69
           },
           "pools": 2,
           "cmcRiskLabel": "safe",
@@ -76,8 +78,5 @@
       "access": "CoinMarketCap Pro API"
     },
     "note": "A brief, not advice. Safety: Stoa's simulated buy and sell plus holders. Market: CoinMarketCap."
-  },
-  "briefToken": "0x13E6993417616De724F2b337D65063f229e96718 (STOA)",
-  "serviceCallStatus": 200,
-  "note": "Payment is single-use: one payment = one call. The first service call returned this brief; a repeat call returns \"this payment was already used for a call\"."
+  }
 }

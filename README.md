@@ -13,8 +13,10 @@ payment itself.
 2. Signs an **EIP-712 `TransferWithAuthorization`** (EIP-3009) for 0.01 USDG
    with the agent's wallet — fully off-chain, no gas, no ETH needed.
 3. Submits `USDG.transferWithAuthorization(...)` on Robinhood Chain
-   (chain 4663). The runner pays the tiny gas (~0.02 gwei); Stoa never
-   submits or holds funds.
+   (chain 4663). A separate **relayer** wallet (`relayer.json`) sends the
+   transaction and pays the gas, so the tx sender is NOT the payer — that
+   is what "gasless" strictly means: the payer only signs off-chain.
+   Stoa never submits or holds funds.
 4. Calls the service endpoint with header
    `X-Stoa-Pay: stoa3009:<service>:<payId>:<block>:<payer>` and returns the
    result — here, a trade brief for $STOA (Stoa's safety check +
@@ -22,11 +24,18 @@ payment itself.
 
 ## Proof (live, 1 Dec 2026)
 
-- Payment tx: [`0c543bea10296f809a6b7ba446a611aa7e5217082c52c560fac1160a162a6ced`](https://robinhoodchain.blockscout.com/tx/0c543bea10296f809a6b7ba446a611aa7e5217082c52c560fac1160a162a6ced)
-  — 0.01 USDG to the Stoa example service, block 127067978.
-- Payer: `0x6fd7d77645C8b1D78EcA50667F2D6aED9d8016f6`
+- **Qualifying gasless payment** — tx:
+  [`3683c1f7f989ba7c4b7ad6d2e4260f4ec875433435127aa9252ce540999febeb`](https://robinhoodchain.blockscout.com/tx/3683c1f7f989ba7c4b7ad6d2e4260f4ec875433435127aa9252ce540999febeb)
+  — 0.01 USDG to the Stoa example service, block 127080231. Payer
+  `0x6fd7d77645C8b1D78EcA50667F2D6aED9d8016f6` signed the EIP-3009
+  authorization; relayer `0x51Ab5e93E41d50d60f3d793dB47a8D4be148CB0E`
+  sent the transaction (sender != payer). Full receipt: `receipt.json`.
+- First attempt (self-submitted, tx
+  `0c543bea10296f809a6b7ba446a611aa7e5217082c52c560fac1160a162a6ced`)
+  paid fine and returned the brief, but Nomad's checker rejected it:
+  the payer sent the transaction itself, so it did not count as gasless.
+  The relayer model above is the fix.
 - Service result: `brief.json` (safety verdict `ok` for $STOA).
-  Full receipt: `receipt.json`.
 - Funding: the wallet's ETH was swapped to USDG via **Relay**
   (`relay-swap.py`, deposit tx
   `eccd5536f49844ee37720b380c3a01118e5a387d5b0dc781d5e16e82910bf931`) —

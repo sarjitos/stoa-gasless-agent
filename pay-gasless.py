@@ -4,8 +4,11 @@
 Flow (per https://stoadex.com/docs/agent-services):
   1. GET /api/v1/services/<id>/call          -> 402 terms (x402 payment request)
   2. Sign EIP-712 TransferWithAuthorization  -> off-chain, no gas, no ETH needed
-  3. Submit USDG.transferWithAuthorization() -> on-chain; the runner (this
-     script) pays the gas from the same wallet. Stoa never submits or holds funds.
+  3. Submit USDG.transferWithAuthorization() -> on-chain; a separate
+     RELAYER wallet (relayer.json) sends the transaction and pays the gas,
+     so the tx sender is NOT the payer — that is what "gasless" means here
+     (Nomad's checker requires sender != payer). Without relayer.json the
+     payer submits itself. Stoa never submits or holds funds.
   4. Call the service endpoint with header
      X-Stoa-Pay: stoa3009:<service>:<payId>:<block>:<payer>
      -> the seller verifies the payment and returns the result.
@@ -30,6 +33,7 @@ from web3 import Web3
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 WALLET_PATH = os.path.join(BASE_DIR, "wallet.json")
+RELAYER_PATH = os.path.join(BASE_DIR, "relayer.json")
 RECEIPT_PATH = os.path.join(BASE_DIR, "receipt.json")
 
 SERVICE_ID = "ed1bd215"  # "Stoa trade brief (example)"
@@ -97,6 +101,24 @@ def load_wallet():
         w = json.load(f)
     acct = Account.from_key(w["privateKey"])
     assert acct.address.lower() == w["address"].lower(), "wallet.json mismatch"
+    return acct
+
+
+def load_relayer():
+    """A separate wallet that submits the authorization on-chain.
+
+    Truly gasless (and what Nomad's checker requires): the payer only
+    SIGNS the TransferWithAuthorization off-chain; a different wallet
+    (the relayer) sends the transaction and pays the gas. If no
+    relayer.json exists, the payer submits itself (works as a payment,
+    but the tx sender == payer, which fails a strict gasless check).
+    """
+    if not os.path.exists(RELAYER_PATH):
+        return None
+    with open(RELAYER_PATH) as f:
+        w = json.load(f)
+    acct = Account.from_key(w["privateKey"])
+    assert acct.address.lower() == w["address"].lower(), "relayer.json mismatch"
     return acct
 
 
@@ -176,6 +198,17 @@ def main():
         raise SystemExit(f"Not enough USDG: have {usdg_bal / 10**6}, "
                          f"need {value / 10**6}. Fund the wallet first.")
 
+    relayer = load_relayer()
+    if relayer is not None:
+        submitter = relayer
+        print(f"Relayer: {relayer.address} submits the authorization "
+              f"(payer only signs) — tx sender != payer.")
+    else:
+        submitter = acct
+        print("No relayer.json: payer submits the tx itself.")
+    relayer_eth = w3.eth.get_balance(submitter.address)
+    print(f"Submitter ETH: {w3.from_wei(relayer_eth, 'ether')}")
+
     fn = usdg.functions.transferWithAuthorization(
         payer, pay_to, value, valid_after, valid_before, nonce,
         signed.v, signed.r.to_bytes(32, "big"), signed.s.to_bytes(32, "big"))
@@ -185,12 +218,12 @@ def main():
     max_fee = int(base_fee * 1.25) + max_priority
     # Explicit gas cap for estimation: without it the node simulates with
     # 50M gas and the funds check fails on this small balance.
-    gas = int(fn.estimate_gas({"from": payer, "gas": 300_000,
+    gas = int(fn.estimate_gas({"from": submitter.address, "gas": 300_000,
                                "maxFeePerGas": max_fee,
                                "maxPriorityFeePerGas": max_priority}) * 1.2)
     tx = fn.build_transaction({
-        "from": payer,
-        "nonce": w3.eth.get_transaction_count(payer),
+        "from": submitter.address,
+        "nonce": w3.eth.get_transaction_count(submitter.address),
         "gas": gas,
         "maxFeePerGas": max_fee,
         "maxPriorityFeePerGas": max_priority,
@@ -199,7 +232,7 @@ def main():
     print(f"Submitting transferWithAuthorization (gas {gas}, "
           f"maxFeePerGas {w3.from_wei(max_fee, 'gwei')} gwei, "
           f"max cost {w3.from_wei(gas * max_fee, 'ether')} ETH)...")
-    raw = w3.eth.account.sign_transaction(tx, acct.key)
+    raw = w3.eth.account.sign_transaction(tx, submitter.key)
     tx_hash = w3.eth.send_raw_transaction(raw.raw_transaction)
     print(f"Tx sent: {tx_hash.hex()}")
     print(f"Explorer: {EXPLORER_TX.format(tx_hash.hex())}")
@@ -235,6 +268,8 @@ def main():
         "amountUSDG": value / 10**6,
         "payer": payer,
         "payTo": pay_to,
+        "submittedBy": submitter.address,
+        "gasless": submitter.address.lower() != payer.lower(),
         "txHash": tx_hash.hex(),
         "explorer": EXPLORER_TX.format(tx_hash.hex()),
         "blockNumber": receipt.blockNumber,
